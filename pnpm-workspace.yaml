@@ -1,7 +1,10 @@
 packages:
   - spec
   - client
+  - cli
 
-# Prism pulls in @scarf/scarf, whose install script only sends analytics.
+# Install scripts we don't need: @scarf/scarf only sends analytics, and esbuild
+# gets its binary from an optional package.
 ignoredBuiltDependencies:
   - "@scarf/scarf"
+  - esbuild

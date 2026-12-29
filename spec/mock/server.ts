@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import {
   createServer,
   type IncomingMessage,
@@ -127,7 +128,7 @@ async function startPrism(): Promise<Prism> {
   );
   const bin = join(dirname(manifest), 'dist', 'index.js');
   const child = spawn(
-    process.execPath,
+    prismNode(),
     [bin, 'mock', '--host', HOST, '--port', String(port), SPEC],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
@@ -146,6 +147,17 @@ async function startPrism(): Promise<Prism> {
       await exited;
     },
   };
+}
+
+/**
+ * Prism needs a newer Node than the rest of the repo. pnpm installs one for this
+ * package, so use it even when a test on an older Node starts the mock.
+ */
+function prismNode(): string {
+  const pinned = fileURLToPath(
+    new URL('../node_modules/node/bin/node', import.meta.url),
+  );
+  return existsSync(pinned) ? pinned : process.execPath;
 }
 
 function prismReady(child: ChildProcess): Promise<void> {

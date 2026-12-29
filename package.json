@@ -6,16 +6,12 @@
   "license": "MIT",
   "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=22.12"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "^24.18.0",
-      "onFail": "download"
-    }
+    "node": ">=22.18"
   },
   "scripts": {
+    "dream": "dream",
+    "build": "pnpm --filter ./cli run build",
+    "prepare": "pnpm run build",
     "mock": "pnpm --filter ./spec run mock",
     "generate": "pnpm --filter ./client run generate",
     "lint": "pnpm -r run lint",
@@ -24,6 +20,7 @@
     "check": "pnpm run --parallel \"/^(lint|typecheck|test)$/\""
   },
   "devDependencies": {
+    "@bramnation/dream-cli": "workspace:*",
     "@types/node": "24.19.5",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
