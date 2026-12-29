@@ -57,6 +57,41 @@ The API's responses still come only from the spec.
 Sending `mock_403` as the token returns a 403, and so on for other statuses.
 Anyone trying the tools can see each error without extra setup.
 
+## Client
+
+### Generated types, small hand-written wrapper
+
+`openapi-typescript` generates the types and `openapi-fetch`, the only runtime
+dependency, uses them to check every path and parameter. The wrapper adds what a
+spec can't express: pagination, errors and retries. The generated files are
+committed, and the build fails if they no longer match the spec.
+
+### Reads retry once, writes never
+
+A failed read is repeated once after a network error or a 5xx. Timeouts are not
+repeated, since that would only double the wait.
+
+Writes are never repeated. Dreambase's docs warn that refreshing a dataset can
+cost money or affect other systems, and say not to retry blindly. Instead, the
+network error has a `mayHaveSucceeded` flag, so a tool can tell the user to check
+first.
+
+### Errors carry what a helpful message needs
+
+An API error includes the operation and the scopes it requires, taken from the
+spec. A 403 can then name the scopes to check, even if the API doesn't.
+
+### Unexpected responses fail clearly
+
+Since most response shapes are assumed, a list without a `data` array is an
+error, not an empty list. An empty result would look like "you have no
+datasets".
+
+### Tokens only travel over HTTPS
+
+The client refuses a plain `http://` API URL unless it points to this machine,
+so a mistyped URL can't leak a token.
+
 ## Tooling
 
 ### Node 24 for development, installed by pnpm
