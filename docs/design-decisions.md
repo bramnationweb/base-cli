@@ -92,10 +92,66 @@ datasets".
 The client refuses a plain `http://` API URL unless it points to this machine,
 so a mistyped URL can't leak a token.
 
+## CLI
+
+### Every error says what happened, why, and what to do
+
+All errors go through [one file](../cli/src/errors.ts), so the wording stays
+consistent. A 403 compares the scopes the operation needs with the ones you
+granted. If one is missing, it names it. If none is, it points to your workspace
+role, because Dreambase limits health data to owners and admins.
+
+### Exit codes separate "fix your command" from "the request failed"
+
+1 means nothing will work until you change something: a flag, a setting or your
+login. 2 means the request itself failed, so a script might try again later.
+
+### Remembered choices, without surprises
+
+`dream` remembers the last workspace and connection given as flags, and only
+after the request worked, so a typo doesn't stick. Values from environment
+variables aren't remembered, since they usually belong to one shell or CI job.
+Health output names the workspace and connection it used.
+
+If there are several and none was chosen, `dream` lists them and stops. It
+doesn't ask interactively, so it behaves the same in scripts.
+
+### Logins go in the keychain, one per API address
+
+The system keychain is used when there is one, and otherwise a file that only
+its owner can read. Logins are stored by API address, so a mock token is never
+sent to the real API.
+
+### The login follows current OAuth advice
+
+It uses PKCE, a callback on `127.0.0.1` with a random port, and checks the state
+and issuer. Endpoints come from Dreambase's published OAuth metadata, not from
+constants. A callback that doesn't match the current login is ignored.
+
+### Names from the API are cleaned before printing
+
+Dataset and workspace names are written by other people. Control characters are
+removed from tables, since they could change what the terminal shows. `--json`
+output is not altered.
+
+### commander, bundled into one file
+
+commander has no dependencies and handles help, suggestions and usage errors.
+The CLI is bundled with esbuild, and the native keychain module loads only when
+a login is needed, so `dream --version` takes about 30 ms on an M-series Mac.
+
+### Legacy health reports are easy to remove
+
+They live in [one file](../cli/src/commands/health-legacy.ts) with one call to
+it. If Dreambase removes the endpoints, the rest of the CLI doesn't change.
+
 ## Tooling
 
-### Node 24 for development, installed by pnpm
+### Node 24 only for the mock
 
-Prism needs a recent Node 24. The repo pins it through `devEngines`, and pnpm
-downloads it into the project, so contributors don't have to change their own
-Node version. The CLI itself will support Node 22 and later.
+Prism needs a recent Node 24. `spec/` pins it, and pnpm downloads it into the
+project, so contributors don't have to change their own Node version.
+
+Everything else runs on the Node you have, so the CLI is tested on the versions
+it supports. The pin is not in the root `package.json` because npm would then
+refuse to run `npx dream` on Node 22.

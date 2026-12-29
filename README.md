@@ -1,16 +1,35 @@
 # dream-cli
 
-An OpenAPI 3.1 spec, mock server and typed TypeScript client for the
-[Dreambase](https://dreambase.com) REST API. A command-line tool, `dream`, is
-next.
+`dream` is a command-line tool for [Dreambase](https://dreambase.com), built on
+an OpenAPI 3.1 spec and a typed TypeScript client for its REST API.
 
 > **Unofficial.** This is an independent project. It is not affiliated with,
 > endorsed by, or supported by Dreambase. It was written from their public docs
 > and has not been tested against the real API.
 
+```console
+$ dream health status
+Health of conn_demo in ws_demo
+Score    87/100 (B)
+Checked  2026-12-29T17:00:00Z
+
+CATEGORY     SCORE
+security        75
+performance     95
+indexing        75
+errors         100
+capacity       100
+
+SEVERITY  CATEGORY     FINDING
+critical  security     RLS is off on public.events
+critical  indexing     public.events has no index on org_id
+warning   performance  A frequent query scans all of public.events
+```
+
 ## Quick start
 
-You need Node 22.12 or later with Corepack, which provides pnpm.
+Everything here runs against a local mock server, so you don't need a Dreambase
+account. You need Node 22.18 or later with Corepack, which provides pnpm.
 
 ```sh
 corepack enable
@@ -18,28 +37,58 @@ pnpm install
 pnpm mock
 ```
 
-In another terminal:
+In a second terminal, in the same folder:
 
 ```sh
-curl http://127.0.0.1:4010/v1/workspaces/ws_demo/connections/supabase/conn_demo/monitoring \
-  -H "Authorization: Bearer mock_token"
+export DREAM_API_URL=http://127.0.0.1:4010/v1
+
+npx dream login
+npx dream workspaces list
+npx dream health status --workspace ws_demo --connection conn_demo
+npx dream health status      # remembers your last choice
 ```
 
-That returns a sample project's health score, category scores and findings.
-Everything runs locally, and no Dreambase account is needed.
+The mock approves the login by itself. To see how an error looks, use its status
+as the token:
 
-To see an error response, use its status as the token, for example `mock_403`.
+```sh
+DREAM_TOKEN=mock_403 npx dream health status
+```
 
-## What's here
+Without `DREAM_API_URL`, `dream` talks to the real Dreambase API. That is
+untested.
 
-| Path | Contents |
+## Commands
+
+| Command | What it does |
 | --- | --- |
-| [`spec/openapi.yaml`](spec/openapi.yaml) | The API description |
-| [`spec/mock/`](spec/mock) | The mock server: Prism plus a small stateful proxy |
-| [`client/`](client) | The typed client, generated from the spec |
-| [`docs/open-questions.md`](docs/open-questions.md) | What the public docs leave unclear |
-| [`docs/design-decisions.md`](docs/design-decisions.md) | Why things are built this way |
-| [`docs/background.md`](docs/background.md) | What Dreambase offers developers today |
+| `dream login`, `logout`, `whoami` | Manage your login |
+| `dream workspaces list` | List your workspaces |
+| `dream connections list` | List connected sources |
+| `dream dashboards list` | List dashboards |
+| `dream datasets list`, `get`, `refresh` | See datasets, or run one again |
+| `dream health status` | Latest score, categories and open findings |
+| `dream health run`, `list`, `get` | Legacy health reports |
+
+Every command has examples in `--help` and prints JSON with `--json`.
+
+`dream health status` reads the latest stored check and doesn't start a new one.
+Dreambase's changelog says Health Reports have been replaced, so the legacy
+commands may stop working.
+
+### In scripts
+
+Set `DREAM_TOKEN` instead of logging in. `DREAM_WORKSPACE` and
+`DREAM_CONNECTION` replace the flags. `dream --help` lists every variable.
+
+Results go to stdout; notes and errors go to stderr. Color and progress lines
+appear only on a terminal, and `NO_COLOR` turns color off.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 1 | The command or your setup needs fixing, for example a wrong flag or no login |
+| 2 | The request failed: an API error, a network problem or a timeout |
 
 ## Using the client
 
@@ -69,10 +118,23 @@ Most response property names do not, because the docs don't show response bodies
 Each part of the spec links to its source with `x-source`, or is marked
 `x-inferred: true` when it is an assumption. The linter enforces this.
 
+## What's here
+
+| Path | Contents |
+| --- | --- |
+| [`spec/openapi.yaml`](spec/openapi.yaml) | The API description |
+| [`spec/mock/`](spec/mock) | The mock server: Prism plus a small stateful proxy |
+| [`client/`](client) | The typed client, generated from the spec |
+| [`cli/`](cli) | The `dream` command |
+| [`docs/open-questions.md`](docs/open-questions.md) | What the public docs leave unclear |
+| [`docs/design-decisions.md`](docs/design-decisions.md) | Why things are built this way |
+| [`docs/background.md`](docs/background.md) | What Dreambase offers developers today |
+
 ## Development
 
 ```sh
 pnpm check      # lint, typecheck and test
+pnpm build      # rebuild the CLI after changing it
 pnpm generate   # update the client after changing the spec
 ```
 

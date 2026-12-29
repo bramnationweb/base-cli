@@ -15,7 +15,7 @@ The [API reference](https://dreambase.com/docs/api-reference) lists three
 
 **For now:** `GET …/monitoring` is the primary source of health data. The
 health-report operations are in the spec, marked `deprecated` by this project,
-and `dream health run` will be an isolated legacy command.
+and `dream health run`, `list` and `get` are isolated legacy commands.
 
 ### 2. What is the path for `run_supabase_check`?
 
@@ -53,7 +53,7 @@ authorization code flow. The changelog mentions "approved agents" with
 - Does its token work on the REST API, including the owner/admin-only
   observability endpoints?
 
-**For now:** the CLI and Action will take a token through `DREAM_TOKEN`. A user's
+**For now:** the CLI takes a token through `DREAM_TOKEN`. A user's
 access token is a poor fit for CI, because it presumably expires and carries
 that person's access.
 
@@ -69,6 +69,8 @@ resource listed is `https://app.dreambase.com/mcp`. The API reference says to
 - Access and refresh token lifetimes.
 
 **For now:** the spec uses the published OAuth URLs and says this is assumed.
+`dream login` registers a new client each time, because its local callback port
+changes.
 
 ## Response shapes
 
@@ -132,7 +134,13 @@ The docs name the kinds "Supabase, API, and MCP", not the literal values.
 
 Assumed to be RFC 3339.
 
-### 15. How does v1 change over time?
+### 15. Is there a REST equivalent of the MCP tool `whoami`?
+
+It returns the user id, client and granted scopes, but only MCP documents it.
+**For now:** `dream whoami` shows what the login recorded and the workspaces it
+can reach. It can't show a user, or the scopes of a `DREAM_TOKEN`.
+
+### 16. How does v1 change over time?
 
 The API is "live alpha", and observability tools "can change without notice".
 There is no documented versioning or deprecation policy.
