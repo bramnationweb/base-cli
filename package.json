@@ -10,8 +10,8 @@
   },
   "scripts": {
     "dream": "dream",
-    "build": "pnpm --filter ./cli run build",
-    "prepare": "pnpm run build",
+    "build": "pnpm --filter ./cli --filter ./action run build",
+    "prepare": "pnpm --filter ./cli run build",
     "mock": "pnpm --filter ./spec run mock",
     "generate": "pnpm --filter ./client run generate",
     "lint": "pnpm -r run lint",

@@ -21,6 +21,21 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))
 
+  action:
+    devDependencies:
+      '@bramnation/dream-client':
+        specifier: workspace:*
+        version: link:../client
+      '@bramnation/dream-spec':
+        specifier: workspace:*
+        version: link:../spec
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   cli:
     devDependencies:
       '@bramnation/dream-client':
@@ -33,7 +48,7 @@ importers:
         specifier: 15.1.0
         version: 15.1.0
       esbuild:
-        specifier: ''
+        specifier: 0.28.2
         version: 0.28.2
     optionalDependencies:
       '@napi-rs/keyring':

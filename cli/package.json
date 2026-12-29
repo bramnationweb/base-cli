@@ -20,6 +20,6 @@
     "@bramnation/dream-client": "workspace:*",
     "@bramnation/dream-spec": "workspace:*",
     "commander": "15.1.0",
-    "esbuild": ""
+    "esbuild": "0.28.2"
   }
 }

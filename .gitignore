@@ -5,3 +5,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# GitHub runs actions from the repository, so this bundle is committed.
+!action/dist/
