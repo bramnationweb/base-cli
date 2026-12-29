@@ -90,6 +90,23 @@ appear only on a terminal, and `NO_COLOR` turns color off.
 | 1 | The command or your setup needs fixing, for example a wrong flag or no login |
 | 2 | The request failed: an API error, a network problem or a timeout |
 
+## GitHub Action
+
+The [action](action) checks a project's health in a workflow, writes a summary,
+and fails the build if the score is too low or has dropped:
+
+```yaml
+- uses: bramnationweb/base-cli/action@main
+  with:
+    token: ${{ secrets.DREAMBASE_TOKEN }}
+    workspace-id: ${{ vars.DREAMBASE_WORKSPACE_ID }}
+    connection-id: ${{ vars.DREAMBASE_CONNECTION_ID }}
+    fail-on: 80, regression
+```
+
+[Its README](action/README.md) has a full workflow, every input, and two limits
+to know about before relying on it.
+
 ## Using the client
 
 The packages aren't published to npm, so this works inside the repo:
@@ -126,6 +143,7 @@ Each part of the spec links to its source with `x-source`, or is marked
 | [`spec/mock/`](spec/mock) | The mock server: Prism plus a small stateful proxy |
 | [`client/`](client) | The typed client, generated from the spec |
 | [`cli/`](cli) | The `dream` command |
+| [`action/`](action) | The GitHub Action |
 | [`docs/open-questions.md`](docs/open-questions.md) | What the public docs leave unclear |
 | [`docs/design-decisions.md`](docs/design-decisions.md) | Why things are built this way |
 | [`docs/background.md`](docs/background.md) | What Dreambase offers developers today |
@@ -134,7 +152,7 @@ Each part of the spec links to its source with `x-source`, or is marked
 
 ```sh
 pnpm check      # lint, typecheck and test
-pnpm build      # rebuild the CLI after changing it
+pnpm build      # rebuild the CLI and the action after changing them
 pnpm generate   # update the client after changing the spec
 ```
 
