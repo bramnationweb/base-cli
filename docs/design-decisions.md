@@ -1,0 +1,66 @@
+# Design decisions
+
+Short notes on choices that aren't obvious from the code. This grows with each
+milestone.
+
+## Spec
+
+### Every assumption is visible
+
+The public docs describe endpoints well, but show no response bodies. A spec
+that filled the gaps silently would look authoritative and be partly wrong.
+
+So every operation, parameter, response and property must carry `x-source` (the
+page that documents it), `x-inferred: true` (an assumption), or both when the
+concept is documented but its exact name isn't. A
+[custom lint rule](../spec/lint/provenance.js) fails the build otherwise. When
+real responses are available, `x-inferred` is the list of things to check.
+
+### Few required properties, open value lists
+
+An inferred property is almost never `required`, and values such as `code` and
+`status` are strings with known values listed, not closed enums. Clients
+generated from the spec then have to handle missing or new values, which is the
+right default for an alpha API.
+
+### `/monitoring` first, health reports as legacy
+
+The changelog says Health Reports have been replaced, though the API reference
+still lists them. New work uses `/monitoring`. The older operations are marked
+`deprecated`, and their descriptions say that this is our reading, not
+Dreambase's label.
+
+The two aren't equivalent: a health report starts a new audit, while
+`/monitoring` reads the latest stored check. See
+[open question 2](open-questions.md#2-what-is-the-path-for-run_supabase_check).
+
+### Not measured is not zero
+
+A missing score means nobody measured it. Treating it as zero would raise false
+alarms, and treating it as fine would hide problems, so the spec keeps it as a
+separate state.
+
+## Mock server
+
+### Prism with a small stateful proxy
+
+[Prism](https://github.com/stoplightio/prism) serves the examples in the spec
+and validates requests, so the mock can't drift from the spec. But it keeps no
+state: a report would never finish generating, and page two would equal page one.
+A small proxy picks which example Prism returns, and adds an OAuth server so the
+login flow can be tested without an account.
+
+The API's responses still come only from the spec.
+
+### Errors on demand
+
+Sending `mock_403` as the token returns a 403, and so on for other statuses.
+Anyone trying the tools can see each error without extra setup.
+
+## Tooling
+
+### Node 24 for development, installed by pnpm
+
+Prism needs a recent Node 24. The repo pins it through `devEngines`, and pnpm
+downloads it into the project, so contributors don't have to change their own
+Node version. The CLI itself will support Node 22 and later.
