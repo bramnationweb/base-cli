@@ -1,0 +1,1199 @@
+openapi: 3.1.0
+info:
+  title: Dreambase REST API (unofficial description)
+  version: 1.0.0-alpha.1
+  summary: Community-written description of the Dreambase v1 live alpha API.
+  description: |
+    **Unofficial.** Written from Dreambase's public documentation. Not
+    affiliated with, endorsed by, or reviewed by Dreambase.
+
+    Every operation, parameter, response and property says where it came from:
+
+    - `x-source`: the public page that documents it.
+    - `x-inferred: true`: the exact name or shape is an assumption. The
+      description starts with "Assumed" and says what is being assumed.
+    - Both together: the docs describe the concept, but not its exact wire
+      format. For example, they say dataset handles include a row count, but
+      not that the property is called `rowCount`.
+
+    The linter enforces this. All example values are invented.
+  license:
+    name: MIT
+    identifier: MIT
+externalDocs:
+  description: Official Dreambase API reference
+  url: https://dreambase.com/docs/api-reference
+servers:
+  - url: https://api.dreambase.com/v1
+    description: Production (live alpha)
+  - url: http://127.0.0.1:4010/v1
+    description: Local mock server
+security:
+  - oauth: []
+tags:
+  - name: Workspaces
+    description: Workspaces the signed-in user belongs to.
+  - name: Dashboards
+    description: Dashboard metadata.
+  - name: Connections
+    description: Supabase, API and MCP sources connected to a workspace.
+  - name: Datasets
+    description: Dataset metadata and refresh. Rows are not available over REST.
+  - name: Monitoring
+    description: Current health of a connected Supabase project.
+  - name: Health reports
+    description: On-demand Supabase Health Reports, replaced by Monitoring.
+
+paths:
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: List workspaces
+      description: Lists every workspace the authenticated user belongs to.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Workspaces]
+      security:
+        - oauth: ['workspaces:read']
+      parameters:
+        - $ref: '#/components/parameters/LimitInferred'
+        - $ref: '#/components/parameters/CursorInferred'
+      responses:
+        '200':
+          description: Assumed status and envelope for a page of workspaces.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceList'
+              examples:
+                default:
+                  value:
+                    data:
+                      - id: ws_demo
+                        name: Acme Demo
+                      - id: ws_sandbox
+                        name: Sandbox
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/dashboards:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: listDashboards
+      summary: List dashboards
+      description: >-
+        Lists dashboard metadata, refresh state, and latest aggregation date.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Dashboards]
+      security:
+        - oauth: ['dashboards:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Assumed status and envelope for a page of dashboards.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardList'
+              examples:
+                default:
+                  value:
+                    data:
+                      - id: dash_growth
+                        name: Growth
+                        refreshState: idle
+                        latestAggregationDate: '2026-12-27'
+                      - id: dash_billing
+                        name: Billing
+                        refreshState: refreshing
+                        latestAggregationDate: null
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/connections:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: listConnections
+      summary: List connections
+      description: >-
+        Lists Supabase, API, and MCP connections as lightweight summaries.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Connections]
+      security:
+        - oauth: ['connections:read']
+      parameters:
+        - name: type
+          in: query
+          description: >-
+            Narrows the connection kind. The parameter is documented, but its
+            accepted values are not. `supabase`, `api` and `mcp` are guesses
+            based on the kinds the docs name.
+          x-source: https://dreambase.com/docs/api-reference
+          schema:
+            type: string
+            examples: [supabase]
+        - $ref: '#/components/parameters/LimitInferred'
+        - $ref: '#/components/parameters/CursorInferred'
+      responses:
+        '200':
+          description: Assumed status and envelope for a page of connections.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionList'
+              examples:
+                default:
+                  value:
+                    data:
+                      - id: conn_demo
+                        name: acme-production
+                        type: supabase
+                      - id: conn_unmeasured
+                        name: acme-staging
+                        type: supabase
+                      - id: conn_stripe
+                        name: Stripe
+                        type: api
+                supabaseOnly:
+                  value:
+                    data:
+                      - id: conn_demo
+                        name: acme-production
+                        type: supabase
+                      - id: conn_unmeasured
+                        name: acme-staging
+                        type: supabase
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/datasets:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: listDatasets
+      summary: List datasets
+      description: Lists dataset handles without rows.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Datasets]
+      security:
+        - oauth: ['datasets:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Assumed status and envelope for a page of datasets.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetList'
+              examples:
+                firstPage:
+                  value:
+                    data:
+                      - id: ds_signups
+                        name: daily_signups
+                        columns:
+                          - { name: day, type: DATE }
+                          - { name: signups, type: BIGINT }
+                        rowCount: 365
+                        expiresAt: null
+                        queryable: true
+                      - id: ds_mrr
+                        name: monthly_recurring_revenue
+                        columns:
+                          - { name: month, type: DATE }
+                          - { name: mrr_usd, type: DOUBLE }
+                        rowCount: 24
+                        expiresAt: null
+                        queryable: true
+                    nextCursor: cursor_page_2
+                lastPage:
+                  value:
+                    data:
+                      - id: ds_scratch
+                        name: churn_exploration
+                        columns:
+                          - { name: org_id, type: VARCHAR }
+                          - { name: churned_at, type: TIMESTAMP }
+                        rowCount: 118
+                        expiresAt: '2027-01-04T09:00:00Z'
+                        queryable: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/datasets/{dataset_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/DatasetId'
+    get:
+      operationId: getDataset
+      summary: Get a dataset
+      description: >-
+        Gets one dataset's complete metadata handle and column profiles.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Datasets]
+      security:
+        - oauth: ['datasets:read']
+      responses:
+        '200':
+          description: Assumed status, with the dataset as a bare object.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+              examples:
+                default:
+                  value:
+                    id: ds_signups
+                    name: daily_signups
+                    columns:
+                      - name: day
+                        type: DATE
+                        profile: { min: '2025-12-29', max: '2026-12-28' }
+                      - name: signups
+                        type: BIGINT
+                        profile: { min: 3, max: 212, nullCount: 0 }
+                    rowCount: 365
+                    expiresAt: null
+                    queryable: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/datasets/{dataset_id}/refresh:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/DatasetId'
+    post:
+      operationId: refreshDataset
+      summary: Refresh a dataset
+      description: |
+        Re-executes the stored dataset definition and replaces its current rows.
+
+        This runs the real source. It may incur compute or source usage, and
+        API POST or MCP-backed sources may have effects on the connected system.
+        Do not retry automatically after an ambiguous failure.
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Datasets]
+      security:
+        - oauth: ['datasets:read', 'datasets:write']
+      responses:
+        '200':
+          description: >-
+            Assumed status and body. The docs don't say whether refresh is
+            synchronous or what it returns; this assumes the updated handle.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+              examples:
+                default:
+                  value:
+                    id: ds_signups
+                    name: daily_signups
+                    columns:
+                      - { name: day, type: DATE }
+                      - { name: signups, type: BIGINT }
+                    rowCount: 366
+                    expiresAt: null
+                    queryable: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/connections/supabase/{connection_id}/monitoring:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ConnectionId'
+    get:
+      operationId: getSupabaseMonitoring
+      summary: Get project health
+      description: |
+        The project's health at a glance: grade, category scores, open findings
+        and recent checks.
+
+        Reads the latest stored check and does not start a new one. Health and
+        performance are checked hourly; security, indexing, errors and capacity
+        daily. Restricted to workspace owners and admins. Dreambase marks its
+        observability tools experimental.
+      x-source: https://dreambase.com/docs/observability-projects
+      tags: [Monitoring]
+      security:
+        - oauth: ['health-reports:read']
+      parameters:
+        - name: view
+          in: query
+          description: >-
+            Set to `detail` to add history over `range`. Omit it for the
+            summary.
+          x-source: https://dreambase.com/docs/observability-projects
+          schema:
+            type: string
+            enum: [detail]
+        - name: range
+          in: query
+          description: How much history the detail view covers.
+          x-source: https://dreambase.com/docs/observability-projects
+          schema:
+            type: string
+            enum: [7D, 30D, 90D]
+            default: 30D
+        - name: asOf
+          in: query
+          description: >-
+            Reads the project as it was at an earlier time. The parameter is
+            documented, but its format is not. This assumes RFC 3339.
+          x-source: https://dreambase.com/docs/observability-projects
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: >-
+            Assumed status and body layout. The docs list what is returned, but
+            not the property names.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Monitoring'
+              examples:
+                summary:
+                  value: &monitoringSummary
+                    score: 87
+                    grade: B
+                    checkedAt: '2026-12-29T17:00:00Z'
+                    categoryScores: &currentScores
+                      security: 75
+                      performance: 95
+                      indexing: 75
+                      errors: 100
+                      capacity: 100
+                    findings:
+                      - key: rls_disabled.public.events
+                        category: security
+                        severity: critical
+                        title: RLS is off on public.events
+                      - key: missing_index.public.events.org_id
+                        category: indexing
+                        severity: critical
+                        title: public.events has no index on org_id
+                      - key: slow_query.events_by_org
+                        category: performance
+                        severity: warning
+                        title: A frequent query scans all of public.events
+                    recentChecks:
+                      - checkedAt: '2026-12-29T17:00:00Z'
+                        score: 87
+                        grade: B
+                      - checkedAt: '2026-12-29T16:00:00Z'
+                        score: 95
+                        grade: A
+                detail:
+                  value:
+                    score: 87
+                    grade: B
+                    checkedAt: '2026-12-29T17:00:00Z'
+                    categoryScores: *currentScores
+                    findings: []
+                    recentChecks: []
+                    history:
+                      - checkedAt: '2026-12-29T17:00:00Z'
+                        score: 87
+                        grade: B
+                      - checkedAt: '2026-12-29T16:00:00Z'
+                        score: 95
+                        grade: A
+                      - checkedAt: '2026-12-28T16:00:00Z'
+                        score: 95
+                        grade: A
+                previous:
+                  summary: The same project before it regressed (asOf).
+                  value:
+                    score: 95
+                    grade: A
+                    checkedAt: '2026-12-29T16:00:00Z'
+                    categoryScores:
+                      security: 100
+                      performance: 95
+                      indexing: 75
+                      errors: 100
+                      capacity: 100
+                    findings:
+                      - key: missing_index.public.events.org_id
+                        category: indexing
+                        severity: critical
+                        title: public.events has no index on org_id
+                      - key: slow_query.events_by_org
+                        category: performance
+                        severity: warning
+                        title: A frequent query scans all of public.events
+                    recentChecks: []
+                unmeasured:
+                  summary: No category has been measured yet.
+                  value:
+                    score: null
+                    grade: null
+                    checkedAt: null
+                    categoryScores: {}
+                    findings: []
+                    recentChecks: []
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/connections/supabase/{connection_id}/health-reports:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ConnectionId'
+    post:
+      operationId: createHealthReport
+      summary: Start a health report
+      description: |
+        Starts a Supabase Health Report.
+
+        Marked deprecated by this project, not by the API reference. The
+        reference lists this endpoint as live, but the 28 October 2026
+        changelog says "Health Reports are replaced" by Observability checks.
+        Prefer `getSupabaseMonitoring`.
+      deprecated: true
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Health reports]
+      security:
+        - oauth: ['health-reports:write']
+      responses:
+        '202':
+          description: Accepted, with a report id and `generating` status.
+          x-source: https://dreambase.com/docs/api-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+              examples:
+                default:
+                  value: { id: hr_demo, status: generating }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+    get:
+      operationId: listHealthReports
+      summary: List health reports
+      description: |
+        Lists recent health reports for a Supabase connection.
+
+        Marked deprecated by this project; see `createHealthReport`.
+      deprecated: true
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Health reports]
+      security:
+        - oauth: ['health-reports:read']
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Assumed status and envelope for a page of reports.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReportList'
+              examples:
+                default:
+                  value:
+                    data:
+                      - id: hr_demo
+                        status: completed
+                        createdAt: '2026-12-29T17:00:00Z'
+                        grade: 68
+                      - id: hr_previous
+                        status: completed
+                        createdAt: '2026-12-22T17:00:00Z'
+                        grade: 82
+                generating:
+                  value:
+                    data:
+                      - id: hr_demo
+                        status: generating
+                        createdAt: '2026-12-29T17:00:00Z'
+                      - id: hr_previous
+                        status: completed
+                        createdAt: '2026-12-22T17:00:00Z'
+                        grade: 82
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+  /workspaces/{workspace_id}/connections/supabase/{connection_id}/health-reports/{report_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ConnectionId'
+      - name: report_id
+        in: path
+        required: true
+        description: Health report id. Treat it as opaque.
+        x-source: https://dreambase.com/docs/api-reference
+        schema: { type: string }
+    get:
+      operationId: getHealthReport
+      summary: Get a health report
+      description: |
+        Gets one health report. Poll until `completed` to read metrics, measured
+        scores, grade, insights, and recommendations. Dreambase's MCP docs say
+        this usually takes a minute or two.
+
+        Marked deprecated by this project; see `createHealthReport`.
+      deprecated: true
+      x-source: https://dreambase.com/docs/api-reference
+      tags: [Health reports]
+      security:
+        - oauth: ['health-reports:read']
+      responses:
+        '200':
+          description: Assumed status, with the report as a bare object.
+          x-inferred: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+              examples:
+                completed:
+                  value:
+                    id: hr_demo
+                    status: completed
+                    createdAt: '2026-12-29T17:00:00Z'
+                    grade: 68
+                    scores:
+                      rls: 45
+                      dataApis: 70
+                      indexing: 60
+                      errors: 95
+                      queries: 74
+                    metrics:
+                      tables: 4
+                      tablesWithoutRls: 1
+                    insights:
+                      - One of four public tables is readable without RLS.
+                    recommendations:
+                      - title: Enable RLS on public.events
+                        priority: high
+                      - title: Add an index on public.events (org_id)
+                        priority: high
+                generating:
+                  value: { id: hr_demo, status: generating }
+                unmeasured:
+                  summary: Completed, but nothing was measured (grade 0).
+                  value:
+                    id: hr_demo
+                    status: completed
+                    createdAt: '2026-12-29T17:00:00Z'
+                    grade: 0
+                    scores: {}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        default: { $ref: '#/components/responses/UnexpectedError' }
+
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      description: |
+        OAuth 2.0 authorization code flow with PKCE (S256). The endpoints come
+        from https://app.dreambase.com/.well-known/oauth-authorization-server,
+        which also advertises dynamic client registration.
+
+        That document belongs to the app and MCP server. That its tokens also
+        work on api.dreambase.com is an assumption.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://app.dreambase.com/oauth/authorize
+          tokenUrl: https://app.dreambase.com/oauth/token
+          refreshUrl: https://app.dreambase.com/oauth/token
+          scopes:
+            workspaces:read: List workspaces
+            dashboards:read: List dashboards
+            connections:read: List connections
+            datasets:read: Read dataset metadata
+            datasets:write: Refresh datasets
+            health-reports:read: Read project health and health reports
+            health-reports:write: Start health reports
+
+  parameters:
+    WorkspaceId:
+      name: workspace_id
+      in: path
+      required: true
+      description: Workspace id. Treat it as opaque.
+      x-source: https://dreambase.com/docs/api-reference
+      schema: { type: string }
+    ConnectionId:
+      name: connection_id
+      in: path
+      required: true
+      description: Supabase connection id. Treat it as opaque.
+      x-source: https://dreambase.com/docs/api-reference
+      schema: { type: string }
+    DatasetId:
+      name: dataset_id
+      in: path
+      required: true
+      description: Dataset id. Treat it as opaque.
+      x-source: https://dreambase.com/docs/api-reference
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      description: >-
+        Maximum items per page. A page may hold fewer because responses also
+        have a 32 KiB budget. The default and maximum are not documented.
+      x-source: https://dreambase.com/docs/api-reference
+      schema: { type: integer, minimum: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      description: The `nextCursor` value from the previous page.
+      x-source: https://dreambase.com/docs/api-reference
+      schema: { type: string }
+    LimitInferred:
+      name: limit
+      in: query
+      description: >-
+        Assumed to work here. The reference says list endpoints are
+        keyset-paginated, but does not list `limit` for this one.
+      x-inferred: true
+      schema: { type: integer, minimum: 1 }
+    CursorInferred:
+      name: cursor
+      in: query
+      description: >-
+        Assumed to work here. The reference says list endpoints are
+        keyset-paginated, but does not list `cursor` for this one.
+      x-inferred: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: The request was invalid (`VALIDATION_ERROR`).
+      x-source: https://dreambase.com/docs/api-reference
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: limit must be a positive integer
+            code: VALIDATION_ERROR
+    Unauthenticated:
+      description: The token is missing, invalid or expired (`UNAUTHENTICATED`).
+      x-source: https://dreambase.com/docs/api-reference
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: A valid access token is required
+            code: UNAUTHENTICATED
+    Forbidden:
+      description: >-
+        The token lacks a scope, or the user's workspace role does not allow
+        this (`FORBIDDEN`).
+      x-source: https://dreambase.com/docs/api-reference
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: You do not have access to this resource
+            code: FORBIDDEN
+    NotFound:
+      description: >-
+        The resource does not exist or is not visible to this user
+        (`NOT_FOUND`).
+      x-source: https://dreambase.com/docs/api-reference
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: Resource not found
+            code: NOT_FOUND
+    Conflict:
+      description: >-
+        The request conflicts with an operation already in progress
+        (`CONFLICT`).
+      x-source: https://dreambase.com/docs/api-reference
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: An operation is already in progress
+            code: CONFLICT
+    TooManyRequests:
+      description: >-
+        Assumed. The docs do not mention rate limits, a 429 status, or a
+        Retry-After header.
+      x-inferred: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: Too many requests
+            code: RATE_LIMITED
+    UnexpectedError:
+      description: Assumed to use the same error envelope as other failures.
+      x-inferred: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: Something went wrong
+            code: INTERNAL_ERROR
+
+  schemas:
+    Error:
+      type: object
+      required: [error, code]
+      properties:
+        error:
+          type: string
+          description: What went wrong. The name is documented; its type is not.
+          x-source: https://dreambase.com/docs/api-reference
+        code:
+          type: string
+          description: >-
+            Stable error code. Handle unknown values: only five are documented.
+          x-source: https://dreambase.com/docs/api-reference
+          x-extensible-enum:
+            - VALIDATION_ERROR
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+        details:
+          description: Optional extra context. Its shape is not documented.
+          x-source: https://dreambase.com/docs/api-reference
+
+    NextCursor:
+      type: string
+      description: >-
+        Pass as `cursor` to get the next page. Absent on the last page. A short
+        page is not necessarily the last one.
+
+    WorkspaceList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          description: Assumed name. The docs do not name the array.
+          x-inferred: true
+          items: { $ref: '#/components/schemas/Workspace' }
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+          x-source: https://dreambase.com/docs/api-reference
+    Workspace:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Assumed name for the workspace id.
+          x-inferred: true
+        name:
+          type: string
+          description: Assumed. The docs do not list workspace properties.
+          x-inferred: true
+
+    DashboardList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          description: Assumed name. The docs do not name the array.
+          x-inferred: true
+          items: { $ref: '#/components/schemas/Dashboard' }
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+          x-source: https://dreambase.com/docs/api-reference
+    Dashboard:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Assumed name for the dashboard id.
+          x-inferred: true
+        name:
+          type: string
+          description: Assumed name for the dashboard title.
+          x-inferred: true
+        refreshState:
+          type: string
+          description: >-
+            Assumed name and values. The docs say the list includes refresh
+            state.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+        latestAggregationDate:
+          type: [string, 'null']
+          format: date
+          description: >-
+            Assumed name and format. The docs say the list includes the latest
+            aggregation date.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+
+    ConnectionList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          description: Assumed name. The docs do not name the array.
+          x-inferred: true
+          items: { $ref: '#/components/schemas/Connection' }
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+          x-source: https://dreambase.com/docs/api-reference
+    Connection:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Assumed name for the connection id.
+          x-inferred: true
+        name:
+          type: string
+          description: Assumed. The docs do not list connection properties.
+          x-inferred: true
+        type:
+          type: string
+          description: >-
+            Assumed to mirror the `type` query parameter. The docs name three
+            kinds, but not their values.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+          x-extensible-enum: [supabase, api, mcp]
+
+    DatasetList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          description: Assumed name. The docs do not name the array.
+          x-inferred: true
+          items: { $ref: '#/components/schemas/Dataset' }
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+          x-source: https://dreambase.com/docs/api-reference
+    Dataset:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: Assumed name. The docs say handles include a dataset id.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+        name:
+          type: string
+          description: Assumed spelling. The docs say handles include a name.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+        columns:
+          type: array
+          description: Assumed spelling. The docs say handles include columns.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+          items: { $ref: '#/components/schemas/DatasetColumn' }
+        rowCount:
+          type: integer
+          description: Assumed name. The docs say handles include a row count.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Assumed name and format. The docs say handles include expiry, and
+            that durable datasets have none.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+        queryable:
+          type: boolean
+          description: >-
+            False for legacy datasets that need a dashboard refresh before their
+            rows can be queried.
+          x-source: https://dreambase.com/docs/datasets
+    DatasetColumn:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Assumed name for the column name.
+          x-inferred: true
+        type:
+          type: string
+          description: Assumed. The MCP docs mention a column schema.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/dreambase-mcp
+        profile:
+          type: object
+          additionalProperties: true
+          description: >-
+            Assumed name. The docs say a single dataset includes per-column
+            profile statistics, but not which ones.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/datasets
+
+    Monitoring:
+      type: object
+      properties:
+        score:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: >-
+            Assumed name and range. The docs describe a project score. Null is
+            assumed to mean not measured.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+        grade:
+          type: [string, 'null']
+          description: >-
+            Assumed name. The docs say projects are graded A through F. Null is
+            assumed to mean not measured.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability
+        checkedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Assumed. When the latest check ran.
+          x-inferred: true
+        categoryScores:
+          $ref: '#/components/schemas/CategoryScores'
+          description: >-
+            Assumed name and layout. The docs say category scores are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+        findings:
+          type: array
+          description: Assumed name. The docs say open findings are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          items: { $ref: '#/components/schemas/Finding' }
+        recentChecks:
+          type: array
+          description: Assumed name. The docs say recent checks are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          items: { $ref: '#/components/schemas/HealthCheck' }
+        history:
+          type: array
+          description: >-
+            Assumed name and layout. The docs say the detail view adds history.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          items: { $ref: '#/components/schemas/HealthCheck' }
+    CategoryScores:
+      type: object
+      description: >-
+        Scores by category. A missing category was not measured, which is not
+        the same as scoring zero.
+      properties:
+        security: &categoryScore
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: Assumed key. The docs name this category, not its key.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability
+        performance: *categoryScore
+        indexing: *categoryScore
+        errors: *categoryScore
+        capacity: *categoryScore
+    Finding:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Identifies the finding. Other REST tools take it as `key`.
+          x-source: https://dreambase.com/docs/observability-projects
+        category:
+          type: string
+          description: Assumed to mirror the documented `category` filter.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          x-extensible-enum:
+            [security, performance, indexing, errors, capacity]
+        severity:
+          type: string
+          description: >-
+            Assumed values. The docs describe critical findings, warnings and
+            minor notes, but not how they are written.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+          x-extensible-enum: [critical, warning, note]
+        title:
+          type: string
+          description: Assumed. A short summary of what was found.
+          x-inferred: true
+    HealthCheck:
+      type: object
+      properties:
+        checkedAt:
+          type: string
+          format: date-time
+          description: Assumed. When the check ran.
+          x-inferred: true
+        score:
+          type: [number, 'null']
+          description: Assumed name. The docs describe one score per check.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+        grade:
+          type: [string, 'null']
+          description: Assumed name. The docs describe one grade per check.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/observability-projects
+
+    HealthReportList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          description: Assumed name. The docs do not name the array.
+          x-inferred: true
+          items: { $ref: '#/components/schemas/HealthReport' }
+        nextCursor:
+          $ref: '#/components/schemas/NextCursor'
+          x-source: https://dreambase.com/docs/api-reference
+    HealthReport:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          description: Assumed name. The docs say a report id is returned.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+        status:
+          type: string
+          description: >-
+            `generating` until the report is `completed`. No failure status is
+            documented, so treat any other value as terminal.
+          x-source: https://dreambase.com/docs/api-reference
+          x-extensible-enum: [generating, completed]
+        createdAt:
+          type: string
+          format: date-time
+          description: Assumed. When the report was started.
+          x-inferred: true
+        grade:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: >-
+            Assumed range. 0 means nothing was measured, not a failing database.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/dreambase-mcp
+        scores:
+          $ref: '#/components/schemas/HealthReportScores'
+          description: Assumed layout. The docs say measured scores are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+        metrics:
+          type: object
+          additionalProperties: true
+          description: Assumed layout. The docs say metrics are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+        insights:
+          type: array
+          description: Assumed to be text. The docs say insights are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+          items: { type: string }
+        recommendations:
+          type: array
+          description: Assumed layout. The docs say recommendations are included.
+          x-inferred: true
+          x-source: https://dreambase.com/docs/api-reference
+          items: { $ref: '#/components/schemas/Recommendation' }
+    HealthReportScores:
+      type: object
+      description: >-
+        Scores by area. A missing score was not measured, which is not the same
+        as scoring zero.
+      properties:
+        rls: &reportScore
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Assumed key. A Dreambase guide names this sub-score.
+          x-inferred: true
+          x-source: https://dreambase.com/guides/how-to-improve-your-supabase-database-health-with-mcp
+        dataApis: *reportScore
+        indexing: *reportScore
+        errors: *reportScore
+        queries: *reportScore
+    Recommendation:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Assumed. What to fix.
+          x-inferred: true
+        priority:
+          type: string
+          description: >-
+            Assumed name and values. A Dreambase guide describes a prioritized
+            fix list.
+          x-inferred: true
+          x-source: https://dreambase.com/guides/how-to-improve-your-supabase-database-health-with-mcp

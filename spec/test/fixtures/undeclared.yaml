@@ -1,0 +1,29 @@
+openapi: 3.1.0
+info: { title: Broken on purpose, version: 1.0.0 }
+paths:
+  /things:
+    get:
+      operationId: listThings
+      parameters:
+        - name: page
+          in: query
+          description: Not marked as assumed in the text.
+          x-inferred: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Sourced from somewhere else.
+          x-source: https://example.com/docs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  undeclared: { type: string }
+                  documented:
+                    type: string
+                    x-source: https://dreambase.com/docs/api-reference
+                  assumed:
+                    type: string
+                    description: Assumed name.
+                    x-inferred: true

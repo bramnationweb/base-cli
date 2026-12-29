@@ -1,0 +1,18 @@
+apis:
+  dreambase:
+    root: ./openapi.yaml
+
+extends:
+  - recommended-strict
+
+plugins:
+  - ./lint/provenance.js
+
+rules:
+  provenance/declared: error
+  # The second server is the local mock, on purpose.
+  no-server-example.com: off
+  operation-4xx-response: error
+  no-invalid-media-type-examples: error
+
+telemetry: 'off'
