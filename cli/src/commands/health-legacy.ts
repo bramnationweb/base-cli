@@ -4,11 +4,14 @@
  * Kept apart so they can be deleted in one step: remove this file, its call in
  * health.ts, and its tests. See docs/open-questions.md, question 1.
  */
-import { setTimeout as sleep } from 'node:timers/promises';
 import {
   collect,
-  DreamApiError,
+  DreamReportFailedError,
+  DreamReportTimeoutError,
   type HealthReport,
+  type ReportTarget,
+  startReport,
+  waitForReport,
 } from '@bramnation/dream-client';
 import type { Command } from 'commander';
 import type { App, ScopeOptions } from '../app.ts';
@@ -29,11 +32,6 @@ const NOTICE =
   'Health reports are a legacy feature that Dreambase says it has replaced.\n' +
   'This may stop working. For current health, use: dream health status';
 
-interface Target {
-  workspaceId: string;
-  connectionId: string;
-}
-
 interface RunFlags extends ScopeOptions {
   wait?: boolean;
   timeout: number;
@@ -50,7 +48,7 @@ export function addLegacyHealthCommands(health: Command, io: Io) {
         action<RunFlags>(io, async (app, options) => {
           app.out.note(NOTICE);
           const target = await resolve(app, options);
-          const { report, existing } = await start(app, target);
+          const { report, existing } = await startReport(app.client, target);
           await app.remember(target.workspaceId, options);
           if (existing) {
             app.out.note(`A report was already running, so this follows ${clean(report.id)}.`);
@@ -132,7 +130,7 @@ function legacy(health: Command, name: string, summary: string): Command {
     .addOption(connectionOption());
 }
 
-async function resolve(app: App, options: ScopeOptions): Promise<Target> {
+async function resolve(app: App, options: ScopeOptions): Promise<ReportTarget> {
   const workspaceId = await app.workspace(options);
   return {
     workspaceId,
@@ -140,57 +138,39 @@ async function resolve(app: App, options: ScopeOptions): Promise<Target> {
   };
 }
 
-/** Starts a report, or finds the one that is already running. */
-async function start({ client }: App, { workspaceId, connectionId }: Target) {
-  const { healthReports } = client;
-  try {
-    const report = await healthReports.create(workspaceId, connectionId);
-    return { report, existing: false };
-  } catch (error) {
-    if (!(error instanceof DreamApiError) || error.status !== 409) throw error;
-    for await (const report of healthReports.list(workspaceId, connectionId)) {
-      if (report.status === 'generating') return { report, existing: true };
-    }
-    throw error;
-  }
-}
-
 async function waitFor(
   { client, out }: App,
-  { workspaceId, connectionId }: Target,
+  target: ReportTarget,
   started: HealthReport,
   { timeout, interval }: RunFlags,
 ): Promise<HealthReport> {
-  const { id } = started;
-  const begun = Date.now();
-  const elapsed = () => (Date.now() - begun) / 1000;
-  const waiting = () =>
-    `Waiting for ${clean(id)}, usually a minute or two (${Math.round(elapsed())}s)`;
-
-  const progress = out.progress(waiting());
+  const id = clean(started.id);
+  const waiting = (elapsedMs: number) =>
+    `Waiting for ${id}, usually a minute or two (${Math.round(elapsedMs / 1000)}s)`;
+  const progress = out.progress(waiting(0));
   try {
-    let report = started;
-    while (report.status === 'generating') {
-      if (elapsed() + interval > timeout) {
-        throw new CliError({
-          message: `Report ${id} was not ready after ${timeout}s.`,
-          why: 'It is still running, so nothing is lost.',
-          next: `Check on it with: dream health get ${id}`,
-          exitCode: EXIT.api,
-        });
-      }
-      await sleep(interval * 1000);
-      report = await client.healthReports.get(workspaceId, connectionId, id);
-      progress.update(waiting());
-    }
-    if (report.status !== 'completed') {
+    return await waitForReport(client, target, started, {
+      timeoutMs: timeout * 1000,
+      intervalMs: interval * 1000,
+      onPoll: (elapsedMs) => progress.update(waiting(elapsedMs)),
+    });
+  } catch (error) {
+    if (error instanceof DreamReportTimeoutError) {
       throw new CliError({
-        message: `Report ${id} ended as "${report.status}", not completed.`,
+        message: error.message,
+        why: 'It is still running, so nothing is lost.',
+        next: `Check on it with: dream health get ${id}`,
+        exitCode: EXIT.api,
+      });
+    }
+    if (error instanceof DreamReportFailedError) {
+      throw new CliError({
+        message: error.message,
         next: 'Run dream health run --wait to try again, or use dream health status.',
         exitCode: EXIT.api,
       });
     }
-    return report;
+    throw error;
   } finally {
     progress.stop();
   }
