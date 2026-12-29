@@ -3,7 +3,6 @@ import {
   collect,
   createDreamClient,
   DreamApiError,
-  DreamError,
   DreamNetworkError,
   DreamResponseError,
 } from '../src/index.ts';
@@ -155,15 +154,14 @@ describe('requests', () => {
     expect(seen).toEqual(['Bearer token-1', 'Bearer token-2']);
   });
 
-  it('passes through errors from the token function', async () => {
+  it('passes through any error from the token function', async () => {
+    const failure = new RangeError('Not logged in');
     const client = createDreamClient({
       token: () => {
-        throw new DreamError('Not logged in');
+        throw failure;
       },
     });
-    await expect(client.datasets.get('ws', 'ds')).rejects.toThrow(
-      'Not logged in',
-    );
+    await expect(client.datasets.get('ws', 'ds')).rejects.toBe(failure);
   });
 
   it('escapes ids in the path', async () => {

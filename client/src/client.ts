@@ -61,7 +61,7 @@ export function createDreamClient(options: DreamClientOptions) {
   });
   http.use({
     async onRequest({ request }) {
-      const value = typeof token === 'string' ? token : await token();
+      const value = typeof token === 'string' ? token : await callToken(token);
       request.headers.set('authorization', `Bearer ${value}`);
       return request;
     },
@@ -106,7 +106,7 @@ export function createDreamClient(options: DreamClientOptions) {
     try {
       result = await call();
     } catch (error) {
-      if (error instanceof DreamError) throw error;
+      if (error instanceof TokenFailure) throw error.cause;
       if (error instanceof SyntaxError) {
         throw new DreamResponseError(operation, 'the body is not JSON', error);
       }
@@ -307,6 +307,17 @@ function apiError(operation: OperationId, response: Response, body: unknown) {
       requiredScopes: operationScopes[operation],
     },
   );
+}
+
+/** Marks an error from the caller's token function, to rethrow it unchanged. */
+class TokenFailure extends Error {}
+
+async function callToken(token: () => string | Promise<string>) {
+  try {
+    return await token();
+  } catch (cause) {
+    throw new TokenFailure('The token function failed', { cause });
+  }
 }
 
 /** Tokens must not travel unencrypted, except to this machine. */
