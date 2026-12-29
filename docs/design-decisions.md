@@ -145,6 +145,44 @@ a login is needed, so `dream --version` takes about 30 ms on an M-series Mac.
 They live in [one file](../cli/src/commands/health-legacy.ts) with one call to
 it. If Dreambase removes the endpoints, the rest of the CLI doesn't change.
 
+## GitHub Action
+
+### Monitoring by default, a legacy report on request
+
+`/monitoring` is current but can't grade a change made in the same job, because
+it returns the last stored check. A health report can, but Dreambase says the
+feature is replaced. The action defaults to monitoring, and lets a workflow ask
+for a report when it needs to judge its own change. If the
+[on-demand check](open-questions.md#2-what-is-the-path-for-run_supabase_check)
+becomes documented, it should replace both.
+
+### Three results, not two
+
+A check that couldn't be judged is `inconclusive`. Calling it a pass would hide
+a gate that isn't working, and calling it a failure would block builds over
+missing data. It warns by default, and `on-inconclusive: fail` makes it strict.
+
+### Scores are compared only when that is fair
+
+If a category was measured in one check but not the other, the overall scores
+cover different things. The action then compares only the shared categories.
+
+### A report that was already running doesn't count
+
+It started before the job, so it may have missed the change being tested. The
+action waits for it to finish, then starts its own.
+
+### Text from the API can't control the runner
+
+GitHub runs log lines that start with `::` as commands, and renders Markdown in
+summaries. Finding titles can contain names from a user's database, so both are
+escaped.
+
+### No @actions/core
+
+The action needs five small runner features. They fit in one short file,
+which keeps an HTTP client and OIDC code out of the committed bundle.
+
 ## Tooling
 
 ### Node 24 only for the mock
