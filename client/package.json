@@ -1,0 +1,22 @@
+{
+  "name": "@bramnation/dream-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "lint": "node scripts/generate.ts --check",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@bramnation/dream-spec": "workspace:*",
+    "openapi-typescript": "7.13.0",
+    "yaml": "2.9.1"
+  }
+}

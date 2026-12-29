@@ -17,6 +17,7 @@
   },
   "scripts": {
     "mock": "pnpm --filter ./spec run mock",
+    "generate": "pnpm --filter ./client run generate",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",

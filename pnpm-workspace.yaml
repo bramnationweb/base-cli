@@ -1,5 +1,6 @@
 packages:
   - spec
+  - client
 
 # Prism pulls in @scarf/scarf, whose install script only sends analytics.
 ignoredBuiltDependencies:
