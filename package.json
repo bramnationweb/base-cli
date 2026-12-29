@@ -1,0 +1,30 @@
+{
+  "name": "dream-cli-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial OpenAPI spec, typed client and CLI for the Dreambase REST API",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.18.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "mock": "pnpm --filter ./spec run mock",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "check": "pnpm run --parallel \"/^(lint|typecheck|test)$/\""
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

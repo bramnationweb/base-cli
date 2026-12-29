@@ -1,0 +1,21 @@
+{
+  "name": "@bramnation/dream-spec",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./openapi.yaml": "./openapi.yaml",
+    "./mock": "./mock/server.ts"
+  },
+  "scripts": {
+    "mock": "node mock/main.ts",
+    "lint": "redocly lint",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.99.0",
+    "@stoplight/prism-cli": "5.16.0",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,6 @@
+packages:
+  - spec
+
+# Prism pulls in @scarf/scarf, whose install script only sends analytics.
+ignoredBuiltDependencies:
+  - "@scarf/scarf"
