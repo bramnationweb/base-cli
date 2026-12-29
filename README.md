@@ -1,4 +1,4 @@
-# dream-cli
+# base-cli
 
 `dream` is a command-line tool for [Dreambase](https://dreambase.com), built on
 an OpenAPI 3.1 spec and a typed TypeScript client for its REST API.
