@@ -1,0 +1,62 @@
+name: Dreambase health check (unofficial)
+description: >-
+  Check a Supabase project's health with Dreambase, and fail the build if the
+  score is too low or has dropped. Not affiliated with Dreambase.
+branding:
+  icon: activity
+  color: green
+
+inputs:
+  token:
+    description: Dreambase access token. Store it as a secret.
+    required: true
+  workspace-id:
+    description: Dreambase workspace id.
+    required: true
+  connection-id:
+    description: Supabase connection id.
+    required: true
+  fail-on:
+    description: >-
+      When to fail: a minimum score such as "80", "regression", both as
+      "80, regression", or "none" to only report.
+    default: regression
+  source:
+    description: >-
+      "auto" reads the latest stored check, and starts a legacy health report
+      only if there is no score. "monitoring" never starts a report.
+      "health-report" always does, which is the only way to grade a change made
+      in the same job.
+    default: auto
+  baseline-hours:
+    description: >-
+      For "regression" with monitoring, how many hours back to compare with.
+    default: '24'
+  on-inconclusive:
+    description: >-
+      What to do when there is not enough data to decide: "warn" or "fail".
+    default: warn
+  timeout-seconds:
+    description: How long to wait for a health report.
+    default: '300'
+  api-url:
+    description: API address. Change it only to test against a mock server.
+    default: https://api.dreambase.com/v1
+
+outputs:
+  result:
+    description: '"passed", "failed" or "inconclusive".'
+  score:
+    description: The current score from 0 to 100. Empty if not measured.
+  previous-score:
+    description: The score it was compared with. Empty if there was none.
+  source:
+    description: Where the score came from, "monitoring" or "health-report".
+  checked-at:
+    description: When the check or report ran, if known.
+  report-id:
+    description: The health report's id, if one was used.
+
+runs:
+  using: node24
+  main: dist/index.js
