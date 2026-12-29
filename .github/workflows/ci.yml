@@ -33,3 +33,51 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  # Runs the committed action on a real runner, against the mock server.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MOCK_API: http://127.0.0.1:4010/v1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: Start the mock server
+        run: |
+          pnpm mock > mock.log 2>&1 &
+          curl --silent --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$MOCK_API/"
+
+      - name: Score is above the minimum
+        id: minimum
+        uses: ./action
+        with:
+          token: mock_token
+          workspace-id: ws_demo
+          connection-id: conn_demo
+          fail-on: 80
+          api-url: ${{ env.MOCK_API }}
+
+      - name: Score has dropped (this step should fail)
+        id: regression
+        continue-on-error: true
+        uses: ./action
+        with:
+          token: mock_token
+          workspace-id: ws_demo
+          connection-id: conn_demo
+          api-url: ${{ env.MOCK_API }}
+
+      - name: Check both results
+        env:
+          MINIMUM: ${{ steps.minimum.outcome }} ${{ steps.minimum.outputs.result }} ${{ steps.minimum.outputs.score }}
+          REGRESSION: ${{ steps.regression.outcome }} ${{ steps.regression.outputs.result }} ${{ steps.regression.outputs.previous-score }}
+        run: |
+          echo "minimum: $MINIMUM"
+          echo "regression: $REGRESSION"
+          test "$MINIMUM" = "success passed 87"
+          test "$REGRESSION" = "failure failed 95"
