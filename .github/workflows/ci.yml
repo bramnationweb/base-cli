@@ -34,6 +34,14 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
+  # Checks the demo database with the Postgres that the runner comes with.
+  demo-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: PATH="$(ls -d /usr/lib/postgresql/*/bin | tail -1):$PATH" supabase/test/run.sh
+
   # Runs the committed action on a real runner, against the mock server.
   action:
     runs-on: ubuntu-latest
