@@ -129,6 +129,7 @@ Each part of the spec links to its source with `x-source`, or is marked
 | [`client/`](client) | The typed client, generated from the spec |
 | [`cli/`](cli) | The `dream` command |
 | [`action/`](action) | The GitHub Action |
+| [`supabase/`](supabase) | A demo database with deliberate problems, and their fixes |
 | [`docs/dx-teardown.md`](docs/dx-teardown.md) | A review of building on the API, with suggestions |
 | [`docs/open-questions.md`](docs/open-questions.md) | What the public docs leave unclear |
 | [`docs/design-decisions.md`](docs/design-decisions.md) | Why things are built this way |
