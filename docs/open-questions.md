@@ -52,6 +52,8 @@ authorization code flow. The changelog mentions "approved agents" with
 - Is it created in the app, or through dynamic client registration?
 - Does its token work on the REST API, including the owner/admin-only
   observability endpoints?
+- Can it start a check without also being able to dismiss findings? Both need
+  `health-reports:write`.
 
 **For now:** the CLI takes a token through `DREAM_TOKEN`. A user's
 access token is a poor fit for CI, because it presumably expires and carries
