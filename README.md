@@ -7,24 +7,9 @@ an OpenAPI 3.1 spec and a typed TypeScript client for its REST API.
 > endorsed by, or supported by Dreambase. It was written from their public docs
 > and has not been tested against the real API.
 
-```console
-$ dream health status
-Health of conn_demo in ws_demo
-Score    87/100 (B)
-Checked  2026-12-29T17:00:00Z
+![A terminal running three commands. dream login opens a browser and saves the login. dream health status prints a score of 87 out of 100, a score for each category, and three findings. The same command with a token that lacks access prints what went wrong and what to check.](docs/demo.svg)
 
-CATEGORY     SCORE
-security        75
-performance     95
-indexing        75
-errors         100
-capacity       100
-
-SEVERITY  CATEGORY     FINDING
-critical  security     RLS is off on public.events
-critical  indexing     public.events has no index on org_id
-warning   performance  A frequent query scans all of public.events
-```
+These are real commands, recorded against the mock server in this repo.
 
 ## Quick start
 
@@ -154,6 +139,7 @@ Each part of the spec links to its source with `x-source`, or is marked
 pnpm check      # lint, typecheck and test
 pnpm build      # rebuild the CLI and the action after changing them
 pnpm generate   # update the client after changing the spec
+pnpm demo       # record docs/demo.svg again after changing the CLI's output
 ```
 
 ## License

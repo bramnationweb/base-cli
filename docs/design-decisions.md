@@ -193,3 +193,10 @@ project, so contributors don't have to change their own Node version.
 Everything else runs on the Node you have, so the CLI is tested on the versions
 it supports. The pin is not in the root `package.json` because npm would then
 refuse to run `npx dream` on Node 22.
+
+### The README recording is generated
+
+`pnpm demo` runs the commands and draws their output as an SVG, and linting
+fails if the CLI no longer prints what the recording shows. It plays once and
+stays on the last frame, and shows that frame straight away to people who ask
+for reduced motion.
