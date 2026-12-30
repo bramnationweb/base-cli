@@ -14,6 +14,7 @@
     "prepare": "pnpm --filter ./cli run build",
     "mock": "pnpm --filter ./spec run mock",
     "generate": "pnpm --filter ./client run generate",
+    "demo": "pnpm --filter ./cli run demo",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
