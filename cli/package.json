@@ -10,6 +10,8 @@
   "files": ["bin", "dist"],
   "scripts": {
     "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22.12 --external:@napi-rs/keyring --outfile=dist/main.js --log-level=warning",
+    "demo": "node scripts/record-demo.ts",
+    "lint": "node scripts/record-demo.ts --check",
     "typecheck": "tsc -p .",
     "test": "pnpm run build && vitest run"
   },
